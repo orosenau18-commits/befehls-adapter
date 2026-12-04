@@ -48,18 +48,20 @@
  body.editing header{position:static}
  body.editing header > :not(:first-child){display:none}
  #ed,#bk{scroll-margin-top:8px}
+ .hs,.chips{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .hs .qk,.chips .chip{flex:none;white-space:nowrap}
  .hint{font-size:13px;color:var(--mut);margin:6px 0}
  #empty{color:var(--mut);text-align:center;margin-top:30px}
 </style></head><body>
 <header>
- <div class="row"><h1>⌨️ Befehls-Adapter</h1><span id="dot"></span><span id="st">…</span><button class="go" id="conn" style="min-height:40px;padding:8px 14px">🔵 Verbinden</button></div>
- <div class="row" style="margin-top:8px">
+ <div class="row"><h1>⌨️ Befehls-Adapter</h1><span id="dot"></span><span id="st">…</span><button class="go" id="conn" style="min-height:40px;padding:8px 14px">🔵 Verbinden</button><button class="chip" id="optb" aria-label="Einstellungen">⚙️</button></div>
+ <div class="row" id="opts" style="margin-top:8px;display:none">
   <select id="layout"><option value="de">Ziel: Deutsch (QWERTZ)</option><option value="us">Ziel: US (QWERTY)</option></select>
   <select id="speed"><option value="50">Zeilen: schnell</option><option value="150">Zeilen: normal</option><option value="400">Zeilen: langsam</option></select>
   <select id="delay"><option value="0">Start: sofort</option><option value="3">Start: nach 3 s</option><option value="5">Start: nach 5 s</option><option value="10">Start: nach 10 s</option></select>
   <label class="opt"><input type="checkbox" id="enter"> Enter am Ende</label>
  </div>
- <div class="row" style="margin-top:8px">
+ <div class="row hs" style="margin-top:8px">
   <button class="qk" data-k="ENTER">⏎ Enter</button><button class="qk" data-k="TAB">⇥ Tab</button>
   <button class="qk" data-k="ESC">Esc</button><button class="qk" data-k="WIN_R">⊞+R</button>
   <button class="qk" data-k="WIN_X">⊞+X</button><button class="qk" data-k="CTRL_C">Strg+C</button>
@@ -148,6 +150,10 @@ window.BEFEHLE = [
   $('layout').value = cfg.layout; $('speed').value = cfg.speed; $('delay').value = cfg.delay; $('enter').checked = !!cfg.enter;
   ['layout','speed','delay'].forEach(function(id){ $(id).onchange=function(){ cfg[id]=$(id).value; sv('bf_cfg',cfg); }; });
   $('enter').onchange = function(){ cfg.enter = $('enter').checked; sv('bf_cfg',cfg); };
+
+  $('optb').onclick=function(){ var o=$('opts'); o.style.display = o.style.display==='none' ? 'flex' : 'none'; };
+  document.addEventListener('focusin',function(e){ var t=e.target; if(t && t.closest && t.closest('main') && /^(INPUT|TEXTAREA)$/.test(t.tagName)) document.body.classList.add('editing'); });
+  document.addEventListener('focusout',function(e){ setTimeout(function(){ var a=document.activeElement; var inMain=a && a.closest && a.closest('main') && /^(INPUT|TEXTAREA)$/.test(a.tagName); var open=$('ed').style.display==='block'||$('bk').style.display==='block'; if(!inMain && !open) document.body.classList.remove('editing'); },150); });
 
   // ---------- Bluetooth (Web Bluetooth) ----------
   var SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
