@@ -45,6 +45,9 @@
  #ed input,#ed textarea,#bk textarea{width:100%;margin:4px 0}
  #ed textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace}
  #bk textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+ body.editing header{position:static}
+ body.editing header > :not(:first-child){display:none}
+ #ed,#bk{scroll-margin-top:8px}
  .hint{font-size:13px;color:var(--mut);margin:6px 0}
  #empty{color:var(--mut);text-align:center;margin-top:30px}
 </style></head><body>
@@ -322,27 +325,27 @@ window.BEFEHLE = [
     $('e_kat').value = i>=0 ? custom[i].kat : (state.kat||'Eigene');
     $('e_titel').value = i>=0 ? custom[i].titel : '';
     $('e_cmd').value = i>=0 ? custom[i].cmd : '';
-    $('ed').style.display='block'; $('e_titel').focus(); window.scrollTo(0,0);
+    $('ed').style.display='block'; document.body.classList.add('editing'); setTimeout(function(){ $('ed').scrollIntoView({block:'start'}); $('e_titel').focus(); },60);
   }
   $('new').onclick=function(){ openEditor(-1); };
-  $('e_cancel').onclick=function(){ $('ed').style.display='none'; };
+  $('e_cancel').onclick=function(){ $('ed').style.display='none'; document.body.classList.remove('editing'); };
   $('e_save').onclick=function(){
     var c={kat:$('e_kat').value.trim()||'Eigene',titel:$('e_titel').value.trim(),cmd:$('e_cmd').value.replace(/\r/g,'')};
     if(!c.titel||!c.cmd) return;
     if(editing>=0) custom[editing]=c; else custom.push(c);
-    sv('bf_custom',custom); $('ed').style.display='none'; renderCats(); render();
+    sv('bf_custom',custom); $('ed').style.display='none'; document.body.classList.remove('editing'); renderCats(); render();
   };
   $('bkb').onclick=function(){
-    $('ed').style.display='none'; $('bk_txt').value=JSON.stringify(custom,null,1); $('bk').style.display='block';
+    $('ed').style.display='none'; $('bk_txt').value=JSON.stringify(custom,null,1); $('bk').style.display='block'; document.body.classList.add('editing'); setTimeout(function(){ $('bk').scrollIntoView({block:'start'}); },60);
   };
-  $('bk_close').onclick=function(){ $('bk').style.display='none'; };
+  $('bk_close').onclick=function(){ $('bk').style.display='none'; document.body.classList.remove('editing'); };
   $('bk_apply').onclick=function(){
     try{
       var v=JSON.parse($('bk_txt').value);
       if(!Array.isArray(v)) throw 0;
       custom=v.filter(function(c){ return c && typeof c.titel==='string' && typeof c.cmd==='string'; })
               .map(function(c){ return {kat:String(c.kat||'Eigene'),titel:c.titel,cmd:c.cmd}; });
-      sv('bf_custom',custom); $('bk').style.display='none'; renderCats(); render();
+      sv('bf_custom',custom); $('bk').style.display='none'; document.body.classList.remove('editing'); renderCats(); render();
     }catch(e){ alert('Das ist kein gültiger Befehlstext.'); }
   };
   renderCats(); render();
