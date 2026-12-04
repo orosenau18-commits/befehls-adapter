@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adapter">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Befehls-Adapter (Bluetooth)</title>
+<style>
+ :root{--bg:#f8fafc;--fg:#0f172a;--card:#fff;--line:#cbd5e1;--acc:#2563eb;--mut:#64748b;--code:#0f172a;--codefg:#e2e8f0;--ph:#fbbf24}
+ @media (prefers-color-scheme:dark){:root{--bg:#0b1220;--fg:#e2e8f0;--card:#162033;--line:#2b3a55;--mut:#94a3b8;--code:#050a14}}
+ *{box-sizing:border-box;-webkit-text-size-adjust:100%}
+ body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+ header{position:sticky;top:0;background:var(--bg);padding:max(10px,env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line);z-index:5}
+ .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ h1{font-size:17px;margin:0;flex:1}
+ #dot{width:12px;height:12px;border-radius:50%;background:#94a3b8;display:inline-block}
+ #dot.ok{background:#16a34a}#dot.bad{background:#dc2626}#dot.warn{background:#d97706}
+ #st{font-size:13px;color:var(--mut)}
+ select,input,textarea{font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);padding:8px}
+ #q{width:100%;margin-top:8px;border-radius:10px}
+ .opt{font-size:14px;display:flex;align-items:center;gap:6px}
+ .opt input{width:20px;height:20px;padding:0}
+ .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+ .chip,.qk{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:8px 13px;font-size:15px;touch-action:manipulation;-webkit-appearance:none}
+ .chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+ .qk{border-radius:8px;padding:10px 12px}
+ .qk:active{opacity:.6}
+ main{max-width:900px;margin:0 auto;padding:10px 14px calc(60px + env(safe-area-inset-bottom))}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+ .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ .t{font-weight:600}.k{font-size:12px;color:var(--mut)}
+ pre{margin:8px 0;padding:10px;background:var(--code);color:var(--codefg);border-radius:8px;overflow:auto;white-space:pre-wrap;word-break:break-all;font:14px/1.45 ui-monospace,Menlo,monospace}
+ pre .ph{background:var(--ph);color:#000;border-radius:3px;padding:0 2px}
+ .fields{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+ .fields label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+ .fields input{width:150px;max-width:100%}
+ button.go{-webkit-appearance:none;touch-action:manipulation;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 16px;min-height:44px;font-size:16px;white-space:nowrap}
+ button.go.done{background:#16a34a}button.go.warn{background:#d97706}button.go.bad{background:#dc2626}
+ button.sm{background:none;border:0;font-size:18px;padding:6px}
+ #ed,#bk{display:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+ #ed input,#ed textarea,#bk textarea{width:100%;margin:4px 0}
+ #ed textarea{min-height:110px;font-family:ui-monospace,Menlo,monospace}
+ #bk textarea{min-height:140px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+ .hint{font-size:13px;color:var(--mut);margin:6px 0}
+ #empty{color:var(--mut);text-align:center;margin-top:30px}
+</style></head><body>
+<header>
+ <div class="row"><h1>⌨️ Befehls-Adapter</h1><span id="dot"></span><span id="st">…</span><button class="go" id="conn" style="min-height:40px;padding:8px 14px">🔵 Verbinden</button></div>
+ <div class="row" style="margin-top:8px">
+  <select id="layout"><option value="de">Ziel: Deutsch (QWERTZ)</option><option value="us">Ziel: US (QWERTY)</option></select>
+  <select id="speed"><option value="50">Zeilen: schnell</option><option value="150">Zeilen: normal</option><option value="400">Zeilen: langsam</option></select>
+  <select id="delay"><option value="0">Start: sofort</option><option value="3">Start: nach 3 s</option><option value="5">Start: nach 5 s</option><option value="10">Start: nach 10 s</option></select>
+  <label class="opt"><input type="checkbox" id="enter"> Enter am Ende</label>
+ </div>
+ <div class="row" style="margin-top:8px">
+  <button class="qk" data-k="ENTER">⏎ Enter</button><button class="qk" data-k="TAB">⇥ Tab</button>
+  <button class="qk" data-k="ESC">Esc</button><button class="qk" data-k="WIN_R">⊞+R</button>
+  <button class="qk" data-k="WIN_X">⊞+X</button><button class="qk" data-k="CTRL_C">Strg+C</button>
+  <button class="qk" data-k="CTRL_ALT_DEL">Strg+Alt+Entf</button>
+ </div>
+ <input id="q" type="search" placeholder="Suchen …" autocomplete="off" autocapitalize="off">
+ <div class="chips" id="cats"></div>
+</header>
+<main>
+ <div class="hint">Cursor am Ziel-PC ins richtige Fenster setzen (z. B. PowerShell), dann „Tippen“.</div>
+ <div class="row">
+  <button class="chip" id="new">＋ Eigener Befehl</button>
+  <button class="chip" id="bkb">💾 Sichern / Laden</button>
+  <button class="chip" id="lt">🔤 Layout-Test</button>
+ </div>
+ <div id="ed">
+  <input id="e_kat" list="katlist" placeholder="Kategorie" autocapitalize="sentences"><datalist id="katlist"></datalist>
+  <input id="e_titel" placeholder="Titel">
+  <textarea id="e_cmd" placeholder="Befehl (mehrere Zeilen möglich, Platzhalter als {Name})" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="row"><button class="go" id="e_save">Speichern</button><button class="chip" id="e_cancel">Abbrechen</button></div>
+ </div>
+ <div id="bk">
+  <div class="hint">Deine eigenen Befehle als Text. Zum Sichern markieren und kopieren, zum Laden einfügen und übernehmen.</div>
+  <textarea id="bk_txt" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <div class="row"><button class="go" id="bk_apply">Übernehmen</button><button class="chip" id="bk_close">Schließen</button></div>
+ </div>
+ <div id="list"></div><div id="empty" hidden>Nichts gefunden.</div>
+</main>
+<script>// ============================================================
+//  BEFEHLE – hier eigene Befehle ergänzen (Texteditor am Handy reicht).
+//  Aufbau:  { kat: "Kategorie", titel: "Name", cmd: "Befehl" }
+//  Platzhalter in {geschweiften Klammern} werden in der Seite als
+//  Eingabefeld angeboten, z. B. {IP}. Mehrzeilig mit \n.
+//  Auf Anführungszeichen achten: innen " mit \" schreiben.
+// ============================================================
+window.BEFEHLE = [
+  // ---------- Netzwerk ----------
+  { kat: "Netzwerk", titel: "IP-Konfiguration anzeigen", cmd: "ipconfig /all" },
+  { kat: "Netzwerk", titel: "Statische IP setzen", cmd: "netsh interface ip set address name=\"{Adapter}\" static {IP} {Maske} {Gateway}" },
+  { kat: "Netzwerk", titel: "DNS-Server setzen", cmd: "netsh interface ip set dns name=\"{Adapter}\" static {DNS}" },
+  { kat: "Netzwerk", titel: "Zurück auf DHCP", cmd: "netsh interface ip set address name=\"{Adapter}\" dhcp\nnetsh interface ip set dns name=\"{Adapter}\" dhcp" },
+  { kat: "Netzwerk", titel: "Ping (4x)", cmd: "ping {Ziel} -n 4" },
+  { kat: "Netzwerk", titel: "Port testen", cmd: "Test-NetConnection {Ziel} -Port {Port}" },
+  { kat: "Netzwerk", titel: "DNS-Cache leeren", cmd: "ipconfig /flushdns" },
+
+  // ---------- System ----------
+  { kat: "System", titel: "Rechnernamen ändern (+Neustart)", cmd: "Rename-Computer -NewName \"{Name}\" -Restart" },
+  { kat: "System", titel: "Domäne beitreten (+Neustart)", cmd: "Add-Computer -DomainName \"{Domäne}\" -Credential (Get-Credential) -Restart" },
+  { kat: "System", titel: "Systeminfo", cmd: "systeminfo" },
+  { kat: "System", titel: "Windows-Version", cmd: "Get-ComputerInfo | Select-Object WindowsProductName, OsVersion, CsName" },
+  { kat: "System", titel: "Zeitzone Deutschland", cmd: "tzutil /s \"W. Europe Standard Time\"" },
+  { kat: "System", titel: "Energiesparen aus (Netzbetrieb)", cmd: "powercfg /change standby-timeout-ac 0\npowercfg /change monitor-timeout-ac 0\npowercfg /change hibernate-timeout-ac 0" },
+  { kat: "System", titel: "Systemdateien prüfen", cmd: "sfc /scannow" },
+  { kat: "System", titel: "Windows-Image reparieren", cmd: "DISM /Online /Cleanup-Image /RestoreHealth" },
+
+  // ---------- Benutzer ----------
+  { kat: "Benutzer", titel: "Lokalen Admin anlegen", cmd: "New-LocalUser -Name \"{Benutzer}\" -Password (Read-Host -AsSecureString \"Passwort\")\nAdd-LocalGroupMember -SID S-1-5-32-544 -Member \"{Benutzer}\"" },
+  { kat: "Benutzer", titel: "Lokale Benutzer anzeigen", cmd: "Get-LocalUser" },
+
+  // ---------- Fernzugriff ----------
+  { kat: "Fernzugriff", titel: "Remotedesktop aktivieren", cmd: "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server' -Name fDenyTSConnections -Value 0\nEnable-NetFirewallRule -DisplayGroup \"@FirewallAPI.dll,-28752\"" },
+  { kat: "Fernzugriff", titel: "OpenSSH-Server installieren & starten", cmd: "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0\nStart-Service sshd\nSet-Service -Name sshd -StartupType Automatic" },
+
+  // ---------- Software ----------
+  { kat: "Software", titel: "Paket per winget installieren", cmd: "winget install --id {Paket} -e --accept-package-agreements --accept-source-agreements" },
+  { kat: "Software", titel: "Installierte Software auflisten", cmd: "winget list" },
+  { kat: "Software", titel: "Alle Updates per winget", cmd: "winget upgrade --all --accept-package-agreements --accept-source-agreements" },
+
+  // ---------- Linux ----------
+  { kat: "Linux", titel: "Netzwerk anzeigen", cmd: "ip a" },
+  { kat: "Linux", titel: "Updates einspielen (apt)", cmd: "sudo apt update && sudo apt upgrade -y" },
+  { kat: "Linux", titel: "Hostnamen setzen", cmd: "sudo hostnamectl set-hostname {Name}" }
+];
+</script>
+<script>
+(function(){
+  var DEF = window.BEFEHLE || [];
+  var PH = /\{([A-Za-zÄÖÜäöüß][^{}\n]*)\}/g;
+  function ls(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+  function sv(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+  var vals = ls('bf_vals',{}), custom = ls('bf_custom',[]);
+  var cfg = ls('bf_cfg',{layout:'de',enter:false,speed:'150',delay:'0'}); if(cfg.delay===undefined) cfg.delay='0';
+  var $ = function(id){ return document.getElementById(id); };
+  var state = {q:'',kat:''}, previews = [], editing = -1;
+
+  $('layout').value = cfg.layout; $('speed').value = cfg.speed; $('delay').value = cfg.delay; $('enter').checked = !!cfg.enter;
+  ['layout','speed','delay'].forEach(function(id){ $(id).onchange=function(){ cfg[id]=$(id).value; sv('bf_cfg',cfg); }; });
+  $('enter').onchange = function(){ cfg.enter = $('enter').checked; sv('bf_cfg',cfg); };
+
+  // ---------- Bluetooth (Web Bluetooth) ----------
+  var SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e', RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+  var CH=100, dev=null, rx=null, waiting=null;
+  function setConn(ok,msg){ $('dot').className=ok?'ok':'bad'; $('st').textContent=msg; $('conn').style.display=ok?'none':'inline-block'; }
+  if(!navigator.bluetooth){ setConn(false,'Dieser Browser kann kein Bluetooth. iPhone: Bluefy-App, Android: Chrome.'); $('conn').style.display='none'; }
+  else setConn(false,'nicht verbunden');
+  function attach(d){
+    setConn(false,'verbinde …');
+    return d.gatt.connect().then(function(s){ return s.getPrimaryService(SVC); })
+      .then(function(svc){ return Promise.all([svc.getCharacteristic(RXU),svc.getCharacteristic(TXU)]); })
+      .then(function(c){
+        rx=c[0]; var tx=c[1];
+        tx.addEventListener('characteristicvaluechanged',function(e){
+          var t=new TextDecoder().decode(e.target.value); if(waiting){ var w=waiting; waiting=null; w(t); } });
+        return tx.startNotifications();
+      }).then(function(){ setConn(true,'Adapter verbunden'); });
+  }
+  function connect(){
+    return navigator.bluetooth.requestDevice({filters:[{services:[SVC]}],optionalServices:[SVC]}).then(function(d){
+      dev=d; d.addEventListener('gattserverdisconnected',function(){ rx=null; setConn(false,'getrennt'); });
+      return attach(d);
+    }).catch(function(e){ setConn(false,'Fehler: '+(e&&e.message?e.message:e)); });
+  }
+  $('conn').onclick=connect;
+  function ensure(){
+    if(rx && dev && dev.gatt.connected) return Promise.resolve();
+    if(!dev) return Promise.reject(new Error('Erst „Verbinden“ drücken'));
+    return attach(dev).catch(function(){ throw new Error('Adapter nicht erreichbar'); });
+  }
+  function write(f){ return rx.writeValueWithResponse ? rx.writeValueWithResponse(f) : rx.writeValue(f); }
+  function seq(list){ return list.reduce(function(p,f){ return p.then(function(){ return write(f); }); },Promise.resolve()); }
+  function reply(ms){
+    var p=new Promise(function(res,rej){ waiting=res; setTimeout(function(){ if(waiting===res){ waiting=null; rej(new Error('keine Antwort vom Adapter')); } },ms); });
+    p.catch(function(){}); return p;
+  }
+  function frames(text,layout,enter,ld){
+    var enc=new TextEncoder().encode(text), out=[];
+    out.push(new Uint8Array([1,layout==='us'?1:0,enter?1:0,Math.min(255,Math.round(ld/10))]));
+    for(var i=0;i<enc.length;i+=CH){ var part=enc.subarray(i,Math.min(i+CH,enc.length)); var f=new Uint8Array(part.length+1); f[0]=2; f.set(part,1); out.push(f); }
+    out.push(new Uint8Array([3])); return out;
+  }
+  function bleType(text,layout,enter,ld){
+    var est=20000+text.length*40;
+    return ensure().then(function(){
+      var w=reply(est); return seq(frames(text,layout,enter,ld)).then(function(){ return w; });
+    }).then(function(t){
+      var m=/^OK (\d+) (\d+)/.exec(t); if(!m) throw new Error(t.replace(/^ERR /,''));
+      return {typed:+m[1],skipped:+m[2]};
+    });
+  }
+  function bleKey(name){
+    var enc=new TextEncoder().encode(name), f=new Uint8Array(enc.length+1); f[0]=4; f.set(enc,1);
+    return ensure().then(function(){ var w=reply(5000); return write(f).then(function(){ return w; }); })
+      .then(function(t){ if(t.indexOf('OK')!==0) throw new Error(t.replace(/^ERR /,'')); });
+  }
+
+  function wait(btn){
+    var n=+cfg.delay||0;
+    return new Promise(function(res){
+      (function tick(){
+        if(n<=0){ if(btn) btn.textContent='⌨️ tippt …'; return res(); }
+        if(btn) btn.textContent='⏳ Start in '+n+' s – Cursor ins Ziel setzen';
+        n--; setTimeout(tick,1000);
+      })();
+    });
+  }
+  function typeText(text, btn, extraEnter){
+    var en = (extraEnter===undefined?cfg.enter:extraEnter);
+    var old = btn ? btn.textContent : '';
+    if(btn){ btn.className='go'; btn.textContent='⌨️ tippt …'; btn.disabled=true; }
+    return wait(btn).then(function(){ return bleType(text,cfg.layout,en,+cfg.speed); }).then(function(j){
+      if(btn){ btn.className='go '+(j.skipped?'warn':'done');
+        btn.textContent = '✓ '+j.typed+' Zeichen'+(j.skipped?' ('+j.skipped+' übersprungen)':''); }
+    }).catch(function(e){
+      if(btn){ btn.className='go bad'; btn.textContent='✗ '+(e.message); }
+    }).then(function(){
+      if(btn) setTimeout(function(){ btn.className='go'; btn.textContent=old; btn.disabled=false; },2200);
+    });
+  }
+  document.querySelectorAll('.qk').forEach(function(b){
+    b.onclick=function(){ bleKey(b.getAttribute('data-k')).catch(function(e){ $('st').textContent=String(e.message||e); }); };
+  });
+  $('lt').onclick = function(){
+    typeText('Test: yz YZ äöüÄÖÜß @ € | \\ / { [ ] } ~ < > " \' # + * ? ! $ % & ( ) = ; : , . - _ ^ \x60 1234567890', $('lt'), false);
+  };
+
+  // ---------- Befehle ----------
+  function all(){
+    var out = DEF.map(function(d){ return {kat:d.kat,titel:d.titel,cmd:d.cmd,ci:-1}; });
+    custom.forEach(function(c,i){ out.push({kat:c.kat||'Eigene',titel:c.titel,cmd:c.cmd,ci:i}); });
+    return out;
+  }
+  function names(cmd){ var o=[],m; PH.lastIndex=0; while((m=PH.exec(cmd))) if(o.indexOf(m[1])<0) o.push(m[1]); return o; }
+  function fill(cmd){ return cmd.replace(PH,function(a,n){ return vals[n]?vals[n]:a; }); }
+  function renderPre(pre,cmd){
+    pre.textContent=''; var last=0,m; PH.lastIndex=0;
+    while((m=PH.exec(cmd))){
+      pre.appendChild(document.createTextNode(cmd.slice(last,m.index)));
+      var s=document.createElement('span');
+      if(vals[m[1]]) s.textContent=vals[m[1]]; else { s.className='ph'; s.textContent=m[0]; }
+      pre.appendChild(s); last=m.index+m[0].length;
+    }
+    pre.appendChild(document.createTextNode(cmd.slice(last)));
+  }
+  function refresh(){ previews.forEach(function(p){ renderPre(p.pre,p.cmd); }); }
+
+  function card(it){
+    var div=document.createElement('div'); div.className='card';
+    var top=document.createElement('div'); top.className='top';
+    var left=document.createElement('div');
+    var t=document.createElement('div'); t.className='t'; t.textContent=it.titel;
+    var k=document.createElement('div'); k.className='k'; k.textContent=it.kat+(it.ci>=0?' · eigener':'');
+    left.appendChild(t); left.appendChild(k);
+    var btn=document.createElement('button'); btn.className='go'; btn.textContent='⌨️ Tippen';
+    top.appendChild(left); top.appendChild(btn); div.appendChild(top);
+    var ns=names(it.cmd);
+    if(ns.length){
+      var f=document.createElement('div'); f.className='fields';
+      ns.forEach(function(n){
+        var lab=document.createElement('label'); lab.textContent=n;
+        var inp=document.createElement('input'); inp.value=vals[n]||''; inp.setAttribute('data-n',n);
+        inp.setAttribute('autocomplete','off'); inp.setAttribute('autocapitalize','off'); inp.setAttribute('autocorrect','off'); inp.spellcheck=false;
+        inp.oninput=function(){
+          if(inp.value) vals[n]=inp.value; else delete vals[n];
+          sv('bf_vals',vals); refresh();
+          document.querySelectorAll('.fields input[data-n]').forEach(function(o){ if(o!==inp && o.getAttribute('data-n')===n) o.value=inp.value; });
+        };
+        lab.appendChild(inp); f.appendChild(lab);
+      });
+      div.appendChild(f);
+    }
+    var pre=document.createElement('pre'); renderPre(pre,it.cmd); div.appendChild(pre);
+    previews.push({pre:pre,cmd:it.cmd});
+    btn.onclick=function(){
+      var left=names(it.cmd).filter(function(n){ return !vals[n]; });
+      if(left.length){ btn.className='go warn'; btn.textContent='Erst ausfüllen: '+left.join(', ');
+        setTimeout(function(){ btn.className='go'; btn.textContent='⌨️ Tippen'; },2200); return; }
+      typeText(fill(it.cmd),btn);
+    };
+    if(it.ci>=0){
+      var tools=document.createElement('div'); tools.className='row';
+      var e=document.createElement('button'); e.className='sm'; e.textContent='✎'; e.title='Bearbeiten';
+      var d=document.createElement('button'); d.className='sm'; d.textContent='🗑'; d.title='Löschen';
+      e.onclick=function(){ openEditor(it.ci); };
+      d.onclick=function(){ if(confirm('„'+it.titel+'“ löschen?')){ custom.splice(it.ci,1); sv('bf_custom',custom); renderCats(); render(); } };
+      tools.appendChild(e); tools.appendChild(d); div.appendChild(tools);
+    }
+    return div;
+  }
+  function render(){
+    var list=$('list'); list.textContent=''; previews=[]; var q=state.q.toLowerCase(), n=0;
+    all().forEach(function(it){
+      if(state.kat && it.kat!==state.kat) return;
+      if(q && (it.titel+' '+it.cmd+' '+it.kat).toLowerCase().indexOf(q)<0) return;
+      list.appendChild(card(it)); n++;
+    });
+    $('empty').hidden = n>0;
+  }
+  function renderCats(){
+    var box=$('cats'); box.textContent=''; var cats=[''];
+    all().forEach(function(i){ if(cats.indexOf(i.kat)<0) cats.push(i.kat); });
+    cats.forEach(function(c){
+      var b=document.createElement('button'); b.className='chip'+(state.kat===c?' on':''); b.textContent=c||'Alle';
+      b.onclick=function(){ state.kat=c; renderCats(); render(); }; box.appendChild(b);
+    });
+    var dl=$('katlist'); dl.textContent='';
+    cats.forEach(function(c){ if(c){ var o=document.createElement('option'); o.value=c; dl.appendChild(o); } });
+  }
+  $('q').oninput=function(e){ state.q=e.target.value; render(); };
+
+  // ---------- Eigene Befehle ----------
+  function openEditor(i){
+    editing=i; $('bk').style.display='none';
+    $('e_kat').value = i>=0 ? custom[i].kat : (state.kat||'Eigene');
+    $('e_titel').value = i>=0 ? custom[i].titel : '';
+    $('e_cmd').value = i>=0 ? custom[i].cmd : '';
+    $('ed').style.display='block'; $('e_titel').focus(); window.scrollTo(0,0);
+  }
+  $('new').onclick=function(){ openEditor(-1); };
+  $('e_cancel').onclick=function(){ $('ed').style.display='none'; };
+  $('e_save').onclick=function(){
+    var c={kat:$('e_kat').value.trim()||'Eigene',titel:$('e_titel').value.trim(),cmd:$('e_cmd').value.replace(/\r/g,'')};
+    if(!c.titel||!c.cmd) return;
+    if(editing>=0) custom[editing]=c; else custom.push(c);
+    sv('bf_custom',custom); $('ed').style.display='none'; renderCats(); render();
+  };
+  $('bkb').onclick=function(){
+    $('ed').style.display='none'; $('bk_txt').value=JSON.stringify(custom,null,1); $('bk').style.display='block';
+  };
+  $('bk_close').onclick=function(){ $('bk').style.display='none'; };
+  $('bk_apply').onclick=function(){
+    try{
+      var v=JSON.parse($('bk_txt').value);
+      if(!Array.isArray(v)) throw 0;
+      custom=v.filter(function(c){ return c && typeof c.titel==='string' && typeof c.cmd==='string'; })
+              .map(function(c){ return {kat:String(c.kat||'Eigene'),titel:c.titel,cmd:c.cmd}; });
+      sv('bf_custom',custom); $('bk').style.display='none'; renderCats(); render();
+    }catch(e){ alert('Das ist kein gültiger Befehlstext.'); }
+  };
+  renderCats(); render();
+})();
+</script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script>
+</body></html>
